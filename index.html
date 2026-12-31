@@ -1,0 +1,2271 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#070b14" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <title>Laser &amp; Mirror</title>
+  <style>
+    :root {
+      --bg-deep: #070b14;
+      --bg-panel: rgba(15, 23, 42, 0.68);
+      --border-glass: rgba(56, 189, 248, 0.22);
+      --border-bright: rgba(56, 189, 248, 0.45);
+      --cyan: #22d3ee;
+      --cyan-glow: rgba(34, 211, 238, 0.45);
+      --magenta: #ff2a85;
+      --gold: #fbbf24;
+      --gold-glow: rgba(251, 191, 36, 0.4);
+      --emerald: #34d399;
+      --text-main: #f8fafc;
+      --text-muted: #94a3b8;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100dvh;
+      overflow: hidden;
+      overscroll-behavior: none;
+      touch-action: none;
+      background-color: var(--bg-deep);
+      color: var(--text-main);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, Helvetica, Arial, sans-serif;
+    }
+
+    /* Subtle Deep Space Grid & Ambient Nebula */
+    body::before {
+      content: "";
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      background-image:
+        radial-gradient(circle at 20% 15%, rgba(34, 211, 238, 0.09) 0%, transparent 45%),
+        radial-gradient(circle at 82% 80%, rgba(255, 42, 133, 0.08) 0%, transparent 48%),
+        linear-gradient(rgba(56, 189, 248, 0.045) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(56, 189, 248, 0.045) 1px, transparent 1px);
+      background-size: 100% 100%, 100% 100%, 34px 34px, 34px 34px;
+      z-index: 0;
+    }
+
+    .app-shell {
+      position: relative;
+      z-index: 1;
+      display: flex;
+      flex-direction: column;
+      width: 100%;
+      height: 100dvh;
+      max-width: 600px;
+      margin: 0 auto;
+      padding: max(10px, env(safe-area-inset-top)) 12px max(12px, env(safe-area-inset-bottom));
+      gap: 10px;
+    }
+
+    /* Glassmorphic Top HUD */
+    .hud-bar {
+      flex-shrink: 0;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 10px 12px;
+      background: var(--bg-panel);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border: 1px solid var(--border-glass);
+      border-radius: 18px;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+    }
+
+    .hud-stats {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      min-width: 0;
+    }
+
+    .stat-pill {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 11px;
+      border-radius: 12px;
+      background: rgba(7, 11, 20, 0.58);
+      border: 1px solid rgba(148, 163, 184, 0.16);
+      font-weight: 700;
+      font-size: 13px;
+      letter-spacing: 0.4px;
+      white-space: nowrap;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .stat-pill.level-pill {
+      border-color: rgba(34, 211, 238, 0.35);
+      color: #e0f2fe;
+      box-shadow: 0 0 14px rgba(34, 211, 238, 0.12);
+    }
+
+    .stat-pill.coins-pill {
+      border-color: rgba(251, 191, 36, 0.35);
+      color: #fef3c7;
+      box-shadow: 0 0 14px rgba(251, 191, 36, 0.12);
+    }
+
+    .coin-dot {
+      width: 15px;
+      height: 15px;
+      border-radius: 50%;
+      background: radial-gradient(circle at 35% 35%, #fef08a, #f59e0b 70%, #b45309);
+      box-shadow: 0 0 8px var(--gold-glow);
+      border: 1px solid rgba(255, 255, 255, 0.5);
+      flex-shrink: 0;
+    }
+
+    .hud-actions {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      flex-shrink: 0;
+    }
+
+    .icon-btn {
+      width: 38px;
+      height: 38px;
+      border-radius: 12px;
+      border: 1px solid rgba(148, 163, 184, 0.22);
+      background: rgba(15, 23, 42, 0.72);
+      color: var(--text-main);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: transform 0.14s ease, border-color 0.2s ease, background 0.2s ease, box-shadow 0.2s ease;
+      padding: 0;
+    }
+
+    .icon-btn:active {
+      transform: scale(0.9);
+    }
+
+    .icon-btn:hover {
+      border-color: var(--border-bright);
+      background: rgba(30, 41, 59, 0.85);
+    }
+
+    .icon-btn.muted {
+      color: var(--text-muted);
+      border-color: rgba(148, 163, 184, 0.14);
+    }
+
+    .icon-btn svg {
+      width: 18px;
+      height: 18px;
+      stroke: currentColor;
+      fill: none;
+      stroke-width: 2;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
+
+    /* Sub-header title & quick status */
+    .brand-strip {
+      flex-shrink: 0;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 4px;
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+
+    .brand-title {
+      font-weight: 800;
+      letter-spacing: 1.4px;
+      text-transform: uppercase;
+      font-size: 12px;
+      background: linear-gradient(90deg, #67e8f9, #f472b6);
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+    }
+
+    .grid-badge {
+      font-size: 11px;
+      font-weight: 600;
+      color: #94a3b8;
+      letter-spacing: 0.4px;
+    }
+
+    /* Center Canvas Stage */
+    .board-stage {
+      flex: 1;
+      min-height: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+    }
+
+    .board-frame {
+      position: relative;
+      border-radius: 22px;
+      padding: 6px;
+      background: linear-gradient(145deg, rgba(34, 211, 238, 0.22), rgba(15, 23, 42, 0.7), rgba(255, 42, 133, 0.18));
+      box-shadow: 0 18px 45px rgba(0, 0, 0, 0.65), 0 0 32px rgba(34, 211, 238, 0.08);
+    }
+
+    canvas#gameCanvas {
+      display: block;
+      border-radius: 17px;
+      background: #080e1c;
+      touch-action: none;
+      cursor: pointer;
+    }
+
+    /* Bottom Dock & Hint Controls */
+    .bottom-dock {
+      flex-shrink: 0;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 10px 12px;
+      background: var(--bg-panel);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border: 1px solid var(--border-glass);
+      border-radius: 20px;
+      box-shadow: 0 -4px 24px rgba(0, 0, 0, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.07);
+    }
+
+    .dock-inventory {
+      flex: 1;
+      min-width: 0;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .dock-slot {
+      position: relative;
+      width: 54px;
+      height: 54px;
+      flex-shrink: 0;
+      border-radius: 14px;
+      background: rgba(7, 11, 20, 0.75);
+      border: 1.5px solid rgba(34, 211, 238, 0.4);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 0 18px rgba(34, 211, 238, 0.14), inset 0 1px 1px rgba(255, 255, 255, 0.12);
+      cursor: grab;
+      transition: transform 0.15s ease, opacity 0.2s ease, border-color 0.2s ease;
+      touch-action: none;
+    }
+
+    .dock-slot:active {
+      transform: scale(0.93);
+      cursor: grabbing;
+    }
+
+    .dock-slot.empty {
+      opacity: 0.42;
+      border-style: dashed;
+      border-color: rgba(148, 163, 184, 0.3);
+      box-shadow: none;
+      cursor: default;
+    }
+
+    .dock-mirror-bar {
+      width: 30px;
+      height: 5px;
+      border-radius: 99px;
+      background: linear-gradient(90deg, #67e8f9, #f8fafc, #38bdf8);
+      transform: rotate(-45deg);
+      box-shadow: 0 0 10px rgba(103, 232, 249, 0.85);
+    }
+
+    .dock-slot.empty .dock-mirror-bar {
+      opacity: 0.25;
+      box-shadow: none;
+    }
+
+    .dock-count-badge {
+      position: absolute;
+      top: -6px;
+      right: -6px;
+      min-width: 22px;
+      height: 22px;
+      padding: 0 6px;
+      border-radius: 99px;
+      background: linear-gradient(135deg, #06b6d4, #2563eb);
+      color: #ffffff;
+      font-size: 12px;
+      font-weight: 800;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border: 2px solid #0b1120;
+      box-shadow: 0 2px 8px rgba(6, 182, 212, 0.5);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .dock-slot.empty .dock-count-badge {
+      background: #334155;
+      box-shadow: none;
+      color: #94a3b8;
+    }
+
+    .dock-info {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      min-width: 0;
+    }
+
+    .dock-label {
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--text-main);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .dock-sub {
+      font-size: 11px;
+      color: var(--text-muted);
+      line-height: 1.25;
+    }
+
+    .hint-btn {
+      flex-shrink: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 2px;
+      padding: 9px 14px;
+      min-width: 106px;
+      border-radius: 14px;
+      border: 1px solid rgba(251, 191, 36, 0.45);
+      background: linear-gradient(135deg, rgba(245, 158, 11, 0.24), rgba(180, 83, 9, 0.28));
+      color: #fef3c7;
+      cursor: pointer;
+      box-shadow: 0 0 18px rgba(251, 191, 36, 0.15), inset 0 1px 0 rgba(255, 255, 255, 0.15);
+      transition: transform 0.14s ease, filter 0.2s ease, opacity 0.2s ease;
+    }
+
+    .hint-btn:active {
+      transform: scale(0.93);
+    }
+
+    .hint-btn.disabled {
+      opacity: 0.48;
+      filter: grayscale(0.5);
+    }
+
+    .hint-title {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      font-size: 13px;
+      font-weight: 800;
+      letter-spacing: 0.3px;
+    }
+
+    .hint-cost {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      font-size: 11px;
+      font-weight: 700;
+      color: #fde68a;
+    }
+
+    /* Toast Notification */
+    .toast {
+      position: fixed;
+      top: 72px;
+      left: 50%;
+      transform: translate(-50%, -14px);
+      z-index: 60;
+      padding: 9px 16px;
+      border-radius: 99px;
+      background: rgba(15, 23, 42, 0.9);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border: 1px solid rgba(56, 189, 248, 0.38);
+      color: #f8fafc;
+      font-size: 13px;
+      font-weight: 600;
+      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.5);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.22s ease, transform 0.22s ease;
+      white-space: nowrap;
+      max-width: calc(100vw - 32px);
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translate(-50%, 0);
+    }
+
+    /* Drag Ghost Element */
+    .drag-ghost {
+      position: fixed;
+      width: 56px;
+      height: 56px;
+      margin-left: -28px;
+      margin-top: -28px;
+      border-radius: 14px;
+      background: rgba(15, 23, 42, 0.85);
+      border: 2px solid var(--cyan);
+      box-shadow: 0 0 24px var(--cyan-glow);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      pointer-events: none;
+      z-index: 100;
+      opacity: 0;
+      transition: opacity 0.1s ease;
+    }
+
+    .drag-ghost.active {
+      opacity: 1;
+    }
+
+    /* Glassmorphic Modals */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 50;
+      background: rgba(4, 7, 15, 0.74);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.24s ease;
+    }
+
+    .modal-backdrop.open {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    .modal-card {
+      width: 100%;
+      max-width: 390px;
+      background: linear-gradient(165deg, rgba(17, 24, 39, 0.92), rgba(9, 14, 26, 0.96));
+      border: 1px solid rgba(56, 189, 248, 0.32);
+      border-radius: 24px;
+      padding: 24px 22px;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.7), 0 0 40px rgba(34, 211, 238, 0.12);
+      transform: scale(0.92) translateY(10px);
+      transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+      text-align: center;
+    }
+
+    .modal-backdrop.open .modal-card {
+      transform: scale(1) translateY(0);
+    }
+
+    .modal-badge {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 58px;
+      height: 58px;
+      border-radius: 18px;
+      margin-bottom: 14px;
+      background: linear-gradient(135deg, rgba(34, 211, 238, 0.22), rgba(168, 85, 247, 0.22));
+      border: 1px solid rgba(103, 232, 249, 0.45);
+      box-shadow: 0 0 24px rgba(34, 211, 238, 0.28);
+      font-size: 28px;
+    }
+
+    .modal-title {
+      margin: 0 0 6px;
+      font-size: 22px;
+      font-weight: 800;
+      letter-spacing: 0.3px;
+      color: #ffffff;
+    }
+
+    .modal-subtitle {
+      margin: 0 0 18px;
+      font-size: 14px;
+      color: var(--text-muted);
+      line-height: 1.45;
+    }
+
+    .reward-box {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 10px 18px;
+      margin-bottom: 20px;
+      border-radius: 14px;
+      background: rgba(251, 191, 36, 0.12);
+      border: 1px solid rgba(251, 191, 36, 0.38);
+      color: #fde68a;
+      font-size: 16px;
+      font-weight: 800;
+    }
+
+    .primary-btn {
+      width: 100%;
+      padding: 14px 20px;
+      border: none;
+      border-radius: 14px;
+      background: linear-gradient(135deg, #06b6d4, #3b82f6);
+      color: #ffffff;
+      font-size: 15px;
+      font-weight: 800;
+      letter-spacing: 0.4px;
+      cursor: pointer;
+      box-shadow: 0 8px 24px rgba(6, 182, 212, 0.36);
+      transition: transform 0.14s ease, filter 0.2s ease;
+    }
+
+    .primary-btn:active {
+      transform: scale(0.97);
+    }
+
+    .guide-list {
+      text-align: left;
+      display: flex;
+      flex-direction: column;
+      gap: 11px;
+      margin: 0 0 20px;
+      padding: 0;
+      list-style: none;
+    }
+
+    .guide-item {
+      display: flex;
+      align-items: flex-start;
+      gap: 11px;
+      padding: 10px 12px;
+      border-radius: 14px;
+      background: rgba(15, 23, 42, 0.65);
+      border: 1px solid rgba(148, 163, 184, 0.14);
+      font-size: 13px;
+      line-height: 1.4;
+      color: #e2e8f0;
+    }
+
+    .guide-step {
+      flex-shrink: 0;
+      width: 24px;
+      height: 24px;
+      border-radius: 8px;
+      background: rgba(34, 211, 238, 0.18);
+      border: 1px solid rgba(34, 211, 238, 0.4);
+      color: #67e8f9;
+      font-weight: 800;
+      font-size: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Top Glassmorphic HUD -->
+    <header class="hud-bar">
+      <div class="hud-stats">
+        <div class="stat-pill level-pill" id="levelDisplay">LVL 1</div>
+        <div class="stat-pill coins-pill">
+          <span class="coin-dot" aria-hidden="true"></span>
+          <span id="coinsDisplay">100</span>
+        </div>
+      </div>
+
+      <div class="hud-actions">
+        <button class="icon-btn" id="soundBtn" type="button" aria-label="Toggle Sound" title="Toggle Sound">
+          <svg id="soundIconOn" viewBox="0 0 24 24">
+            <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+            <path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path>
+            <path d="M19.07 4.93a10 10 0 0 1 0 14.14"></path>
+          </svg>
+          <svg id="soundIconOff" viewBox="0 0 24 24" style="display:none;">
+            <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+            <line x1="23" y1="9" x2="17" y2="15"></line>
+            <line x1="17" y1="9" x2="23" y2="15"></line>
+          </svg>
+        </button>
+
+        <button class="icon-btn" id="helpBtn" type="button" aria-label="How to Play" title="How to Play">
+          <svg viewBox="0 0 24 24">
+            <circle cx="12" cy="12" r="10"></circle>
+            <path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"></path>
+            <line x1="12" y1="17" x2="12.01" y2="17"></line>
+          </svg>
+        </button>
+
+        <button class="icon-btn" id="resetBtn" type="button" aria-label="Reset Level" title="Reset Level">
+          <svg viewBox="0 0 24 24">
+            <path d="M3 12a9 9 0 1 0 3-6.7L3 8"></path>
+            <polyline points="3 3 3 8 8 8"></polyline>
+          </svg>
+        </button>
+      </div>
+    </header>
+
+    <div class="brand-strip">
+      <span class="brand-title">Laser &amp; Mirror</span>
+      <span class="grid-badge" id="gridBadge">6x6 Grid • 2 Mirrors</span>
+    </div>
+
+    <!-- Center Game Board -->
+    <main class="board-stage" id="boardStage">
+      <div class="board-frame">
+        <canvas id="gameCanvas"></canvas>
+      </div>
+    </main>
+
+    <!-- Bottom Mirror Dock & Hint -->
+    <footer class="bottom-dock">
+      <div class="dock-inventory">
+        <div class="dock-slot" id="dockSlot" role="button" tabindex="0" aria-label="Mirror Dock">
+          <div class="dock-mirror-bar"></div>
+          <span class="dock-count-badge" id="dockCount">0</span>
+        </div>
+        <div class="dock-info">
+          <div class="dock-label" id="dockLabel">Mirror Dock</div>
+          <div class="dock-sub" id="dockSub">Tap empty tile to place • Tap mirror to rotate</div>
+        </div>
+      </div>
+
+      <button class="hint-btn" id="hintBtn" type="button">
+        <span class="hint-title">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M9 18h6"></path>
+            <path d="M10 22h4"></path>
+            <path d="M12 2a7 7 0 0 0-4 12.7c.6.5 1 1.3 1 2.3h6c0-1 .4-1.8 1-2.3A7 7 0 0 0 12 2z"></path>
+          </svg>
+          Hint
+        </span>
+        <span class="hint-cost">
+          <span class="coin-dot" style="width:11px;height:11px;"></span>
+          30 Coins
+        </span>
+      </button>
+    </footer>
+  </div>
+
+  <!-- Drag Ghost Preview -->
+  <div class="drag-ghost" id="dragGhost">
+    <div class="dock-mirror-bar" id="dragGhostBar"></div>
+  </div>
+
+  <!-- Floating Toast -->
+  <div class="toast" id="toast"></div>
+
+  <!-- Win Modal -->
+  <div class="modal-backdrop" id="winModal" role="dialog" aria-modal="true" aria-labelledby="winTitle">
+    <div class="modal-card">
+      <div class="modal-badge" aria-hidden="true">💎</div>
+      <h2 class="modal-title" id="winTitle">Level Complete!</h2>
+      <p class="modal-subtitle" id="winSubtitle">Crystal energized with precision.</p>
+      <div class="reward-box">
+        <span class="coin-dot" style="width:18px;height:18px;"></span>
+        <span>+25 Coins</span>
+      </div>
+      <button class="primary-btn" id="nextLevelBtn" type="button">Next Level</button>
+    </div>
+  </div>
+
+  <!-- How to Play Modal -->
+  <div class="modal-backdrop" id="helpModal" role="dialog" aria-modal="true" aria-labelledby="helpTitle">
+    <div class="modal-card">
+      <div class="modal-badge" aria-hidden="true">⚡</div>
+      <h2 class="modal-title" id="helpTitle">How to Play</h2>
+      <p class="modal-subtitle">Reflect the neon laser beam into the target Diamond.</p>
+      <ul class="guide-list">
+        <li class="guide-item">
+          <span class="guide-step">1</span>
+          <span><strong>Place Mirrors:</strong> Tap any empty tile to place a mirror from your bottom dock, or drag it directly onto the grid.</span>
+        </li>
+        <li class="guide-item">
+          <span class="guide-step">2</span>
+          <span><strong>Rotate &amp; Move:</strong> Tap a placed dock mirror to cycle angles (<strong>/</strong> &rarr; <strong>\</strong> &rarr; pick up), or drag it to another empty tile.</span>
+        </li>
+        <li class="guide-item">
+          <span class="guide-step">3</span>
+          <span><strong>Anchored Mirrors:</strong> Mirrors with corner brackets stay on their tile&mdash;tap them to rotate (<strong>/</strong> &harr; <strong>\</strong>).</span>
+        </li>
+        <li class="guide-item">
+          <span class="guide-step">4</span>
+          <span><strong>Golden Hint:</strong> Spend 30 Coins to move and lock one mirror into its exact solution spot.</span>
+        </li>
+      </ul>
+      <button class="primary-btn" id="closeHelpBtn" type="button">Got It</button>
+    </div>
+  </div>
+
+  <script>
+    (() => {
+      "use strict";
+
+      /* -------------------------------------------------------
+         STORAGE KEYS & CONSTANTS
+      ------------------------------------------------------- */
+      const STORAGE_LEVEL_KEY = "laserMirror_currentLevel";
+      const STORAGE_COINS_KEY = "laserMirror_coins";
+      const STORAGE_MUTED_KEY = "laserMirror_muted";
+
+      const HINT_COST = 30;
+      const WIN_REWARD = 25;
+
+      // Directions: 0 = UP, 1 = RIGHT, 2 = DOWN, 3 = LEFT
+      const DIRS = [
+        { dr: -1, dc: 0 },
+        { dr: 0, dc: 1 },
+        { dr: 1, dc: 0 },
+        { dr: 0, dc: -1 }
+      ];
+
+      /* -------------------------------------------------------
+         WEB AUDIO SYNTHESIZER
+      ------------------------------------------------------- */
+      class SoundEngine {
+        constructor() {
+          this.ctx = null;
+          this.muted = localStorage.getItem(STORAGE_MUTED_KEY) === "true";
+        }
+
+        ensureContext() {
+          if (this.muted) return null;
+          if (!this.ctx) {
+            const AudioCtx = window.AudioContext || window.webkitAudioContext;
+            if (AudioCtx) {
+              this.ctx = new AudioCtx();
+            }
+          }
+          if (this.ctx && this.ctx.state === "suspended") {
+            this.ctx.resume().catch(() => {});
+          }
+          return this.ctx;
+        }
+
+        toggleMute() {
+          this.muted = !this.muted;
+          localStorage.setItem(STORAGE_MUTED_KEY, String(this.muted));
+          if (!this.muted) {
+            this.ensureContext();
+            this.playRotate();
+          }
+          return this.muted;
+        }
+
+        playTone(freq, endFreq, duration, type = "sine", gainVal = 0.12, delay = 0) {
+          const ctx = this.ensureContext();
+          if (!ctx) return;
+          const now = ctx.currentTime + delay;
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = type;
+          osc.frequency.setValueAtTime(freq, now);
+          if (endFreq !== freq) {
+            osc.frequency.exponentialRampToValueAtTime(Math.max(20, endFreq), now + duration);
+          }
+          gain.gain.setValueAtTime(0.0001, now);
+          gain.gain.linearRampToValueAtTime(gainVal, now + 0.012);
+          gain.gain.exponentialRampToValueAtTime(0.0001, now + duration);
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+          osc.start(now);
+          osc.stop(now + duration + 0.02);
+        }
+
+        playPlace() {
+          this.playTone(460, 720, 0.09, "triangle", 0.14);
+          this.playLaserZap();
+        }
+
+        playRotate() {
+          this.playTone(680, 960, 0.075, "sine", 0.12);
+          this.playLaserZap();
+        }
+
+        playPickup() {
+          this.playTone(540, 260, 0.09, "sine", 0.1);
+        }
+
+        playLaserZap() {
+          this.playTone(1350, 420, 0.06, "sawtooth", 0.035, 0.015);
+        }
+
+        playHint() {
+          this.playTone(587.33, 587.33, 0.14, "sine", 0.12, 0);
+          this.playTone(880, 880, 0.18, "triangle", 0.12, 0.07);
+          this.playTone(1174.66, 1174.66, 0.28, "sine", 0.13, 0.14);
+        }
+
+        playWin() {
+          const notes = [523.25, 659.25, 783.99, 1046.5, 1318.51];
+          notes.forEach((n, idx) => {
+            this.playTone(n, n * 1.01, 0.34, idx % 2 === 0 ? "triangle" : "sine", 0.13, idx * 0.065);
+          });
+        }
+
+        playError() {
+          this.playTone(190, 130, 0.14, "sawtooth", 0.08);
+        }
+      }
+
+      const sound = new SoundEngine();
+
+      /* -------------------------------------------------------
+         RAYCASTING ENGINE
+      ------------------------------------------------------- */
+      function reflectDir(dir, angle) {
+        // '/' reflects: 0<->1 (UP<->RIGHT), 2<->3 (DOWN<->LEFT)
+        // '\' reflects: 0<->3 (UP<->LEFT),  1<->2 (RIGHT<->DOWN)
+        return angle === "/" ? (dir ^ 1) : (3 - dir);
+      }
+
+      function traceLaser(gridSize, emitter, diamond, wallsSet, mirrorsMap) {
+        const points = [{ x: emitter.c + 0.5, y: emitter.r + 0.5 }];
+        const hits = [];
+        const hitMirrorKeys = new Set();
+        const visitedStates = new Set();
+
+        let r = emitter.r;
+        let c = emitter.c;
+        let dir = emitter.dir;
+        let hitDiamond = false;
+
+        for (let step = 0; step < gridSize * gridSize * 4; step++) {
+          const { dr, dc } = DIRS[dir];
+          const nr = r + dr;
+          const nc = c + dc;
+
+          // Out of grid bounds
+          if (nr < 0 || nr >= gridSize || nc < 0 || nc >= gridSize) {
+            const ex = r + 0.5 + dc * 0.5;
+            const ey = c + 0.5 + dr * 0.5;
+            // Note: x is col, y is row
+            points.push({ x: c + 0.5 + dc * 0.5, y: r + 0.5 + dr * 0.5 });
+            hits.push({ x: c + 0.5 + dc * 0.5, y: r + 0.5 + dr * 0.5, type: "edge" });
+            break;
+          }
+
+          const key = `${nr},${nc}`;
+
+          // Hit Emitter housing
+          if (nr === emitter.r && nc === emitter.c) {
+            const hx = nc + 0.5 - dc * 0.38;
+            const hy = nr + 0.5 - dr * 0.38;
+            points.push({ x: hx, y: hy });
+            hits.push({ x: hx, y: hy, type: "wall" });
+            break;
+          }
+
+          // Hit Wall
+          if (wallsSet.has(key)) {
+            const hx = nc + 0.5 - dc * 0.38;
+            const hy = nr + 0.5 - dr * 0.38;
+            points.push({ x: hx, y: hy });
+            hits.push({ x: hx, y: hy, type: "wall" });
+            break;
+          }
+
+          // Hit Target Diamond
+          if (nr === diamond.r && nc === diamond.c) {
+            const hx = nc + 0.5;
+            const hy = nr + 0.5;
+            points.push({ x: hx, y: hy });
+            hits.push({ x: hx, y: hy, type: "diamond" });
+            hitDiamond = true;
+            break;
+          }
+
+          // Hit Mirror
+          const mirror = mirrorsMap.get(key);
+          if (mirror) {
+            const mx = nc + 0.5;
+            const my = nr + 0.5;
+            points.push({ x: mx, y: my });
+
+            const stateKey = `${nr},${nc},${dir}`;
+            if (visitedStates.has(stateKey)) {
+              hits.push({ x: mx, y: my, type: "mirror" });
+              break;
+            }
+            visitedStates.add(stateKey);
+            hitMirrorKeys.add(key);
+            hits.push({ x: mx, y: my, type: "mirror" });
+
+            dir = reflectDir(dir, mirror.angle);
+            r = nr;
+            c = nc;
+            continue;
+          }
+
+          // Empty corridor cell
+          r = nr;
+          c = nc;
+        }
+
+        return { points, hits, hitMirrorKeys, hitDiamond };
+      }
+
+      /* -------------------------------------------------------
+         SMART PROCEDURAL LEVEL GENERATOR
+      ------------------------------------------------------- */
+      function randInt(min, max) {
+        return Math.floor(Math.random() * (max - min + 1)) + min;
+      }
+
+      function shuffleArray(arr) {
+        for (let i = arr.length - 1; i > 0; i--) {
+          const j = Math.floor(Math.random() * (i + 1));
+          [arr[i], arr[j]] = [arr[j], arr[i]];
+        }
+        return arr;
+      }
+
+      function getLevelDifficulty(levelNum) {
+        let gridSize = 6;
+        if (levelNum >= 9) gridSize = 8;
+        else if (levelNum >= 4) gridSize = 7;
+
+        let bounces = 2;
+        if (levelNum === 1) bounces = 2;
+        else if (levelNum === 2) bounces = 2 + (Math.random() < 0.6 ? 1 : 0);
+        else if (levelNum === 3) bounces = 3;
+        else if (levelNum <= 5) bounces = randInt(3, 4);
+        else if (levelNum <= 8) bounces = randInt(4, 5);
+        else if (levelNum <= 12) bounces = randInt(4, 6);
+        else bounces = randInt(5, 6);
+
+        return { gridSize, bounces };
+      }
+
+      function generateLevel(levelNum) {
+        let { gridSize, bounces } = getLevelDifficulty(levelNum);
+
+        for (let attempt = 0; attempt < 500; attempt++) {
+          // Slight safety step-down only if extreme attempt count reached
+          const activeBounces = attempt > 380 ? Math.max(2, bounces - 1) : bounces;
+
+          // Pick emitter position and valid inward direction
+          const er = randInt(0, gridSize - 1);
+          const ec = randInt(0, gridSize - 1);
+
+          const validStartDirs = [];
+          for (let d = 0; d < 4; d++) {
+            const nr = er + DIRS[d].dr;
+            const nc = ec + DIRS[d].dc;
+            if (nr >= 0 && nr < gridSize && nc >= 0 && nc < gridSize) {
+              validStartDirs.push(d);
+            }
+          }
+          if (validStartDirs.length === 0) continue;
+          const edir = validStartDirs[randInt(0, validStartDirs.length - 1)];
+
+          const emitter = { r: er, c: ec, dir: edir };
+          const pathCells = new Set([`${er},${ec}`]);
+          const solutionMirrors = [];
+
+          let curR = er;
+          let curC = ec;
+          let curDir = edir;
+          let failedPath = false;
+
+          for (let b = 0; b < activeBounces; b++) {
+            // Find all reachable empty distances along curDir
+            const candidates = [];
+            let scanR = curR;
+            let scanC = curC;
+            let dist = 0;
+
+            while (true) {
+              scanR += DIRS[curDir].dr;
+              scanC += DIRS[curDir].dc;
+              dist++;
+              if (scanR < 0 || scanR >= gridSize || scanC < 0 || scanC >= gridSize) break;
+              if (pathCells.has(`${scanR},${scanC}`)) break;
+
+              // Check perpendicular turn options from (scanR, scanC)
+              const turnOptions = [(curDir + 1) % 4, (curDir + 3) % 4].filter((nd) => {
+                const tr = scanR + DIRS[nd].dr;
+                const tc = scanC + DIRS[nd].dc;
+                return (
+                  tr >= 0 && tr < gridSize &&
+                  tc >= 0 && tc < gridSize &&
+                  !pathCells.has(`${tr},${tc}`)
+                );
+              });
+
+              if (turnOptions.length > 0) {
+                // Favor distances >= 2 for cleaner geometric spacing
+                const weight = dist >= 2 ? 3 : 1;
+                for (let w = 0; w < weight; w++) {
+                  candidates.push({ r: scanR, c: scanC, dist, turnOptions });
+                }
+              }
+            }
+
+            if (candidates.length === 0) {
+              failedPath = true;
+              break;
+            }
+
+            const chosen = candidates[randInt(0, candidates.length - 1)];
+            const nextDir = chosen.turnOptions[randInt(0, chosen.turnOptions.length - 1)];
+
+            // Mark traversed cells up to chosen mirror
+            for (let k = 1; k <= chosen.dist; k++) {
+              pathCells.add(`${curR + DIRS[curDir].dr * k},${curC + DIRS[curDir].dc * k}`);
+            }
+
+            // Determine exact mirror angle that maps curDir -> nextDir
+            const angle = reflectDir(curDir, "/") === nextDir ? "/" : "\\";
+            solutionMirrors.push({ r: chosen.r, c: chosen.c, angle });
+
+            curR = chosen.r;
+            curC = chosen.c;
+            curDir = nextDir;
+          }
+
+          if (failedPath) continue;
+
+          // Final segment to Diamond
+          const diamondCandidates = [];
+          let scanR = curR;
+          let scanC = curC;
+          let dist = 0;
+          while (true) {
+            scanR += DIRS[curDir].dr;
+            scanC += DIRS[curDir].dc;
+            dist++;
+            if (scanR < 0 || scanR >= gridSize || scanC < 0 || scanC >= gridSize) break;
+            if (pathCells.has(`${scanR},${scanC}`)) break;
+            const weight = dist >= 2 ? 3 : 1;
+            for (let w = 0; w < weight; w++) {
+              diamondCandidates.push({ r: scanR, c: scanC, dist });
+            }
+          }
+
+          if (diamondCandidates.length === 0) continue;
+          const dChosen = diamondCandidates[randInt(0, diamondCandidates.length - 1)];
+          for (let k = 1; k <= dChosen.dist; k++) {
+            pathCells.add(`${curR + DIRS[curDir].dr * k},${curC + DIRS[curDir].dc * k}`);
+          }
+          const diamond = { r: dChosen.r, c: dChosen.c };
+
+          // Place Neon Stone Walls on non-path cells (~25% to ~34% of available non-path cells)
+          const nonPathCells = [];
+          for (let r = 0; r < gridSize; r++) {
+            for (let c = 0; c < gridSize; c++) {
+              const k = `${r},${c}`;
+              if (!pathCells.has(k)) nonPathCells.push(k);
+            }
+          }
+          shuffleArray(nonPathCells);
+          const wallRatio = 0.24 + Math.min(0.12, levelNum * 0.008);
+          const wallCount = Math.max(2, Math.floor(nonPathCells.length * wallRatio));
+          const wallsSet = new Set(nonPathCells.slice(0, wallCount));
+
+          // Verify 1: Full solution solves the level & hits EVERY mirror
+          const solMap = new Map();
+          solutionMirrors.forEach((m) => {
+            solMap.set(`${m.r},${m.c}`, { angle: m.angle });
+          });
+
+          const fullCheck = traceLaser(gridSize, emitter, diamond, wallsSet, solMap);
+          if (!fullCheck.hitDiamond || fullCheck.hitMirrorKeys.size !== solutionMirrors.length) {
+            continue;
+          }
+
+          // Verify 2: Removing ANY single mirror breaks the solution (zero decoy/redundant mirrors)
+          let allRequired = true;
+          for (let i = 0; i < solutionMirrors.length; i++) {
+            const subMap = new Map();
+            for (let j = 0; j < solutionMirrors.length; j++) {
+              if (i !== j) {
+                const m = solutionMirrors[j];
+                subMap.set(`${m.r},${m.c}`, { angle: m.angle });
+              }
+            }
+            const subCheck = traceLaser(gridSize, emitter, diamond, wallsSet, subMap);
+            if (subCheck.hitDiamond) {
+              allRequired = false;
+              break;
+            }
+          }
+          if (!allRequired) continue;
+
+          // Split mirrors into Anchored (pre-placed on grid, scrambled angle) & Dock (movable)
+          const indices = solutionMirrors.map((_, idx) => idx);
+          shuffleArray(indices);
+          const anchoredCount = activeBounces <= 3 ? 1 : Math.min(2, Math.floor(activeBounces / 2));
+          const anchoredSet = new Set(indices.slice(0, anchoredCount));
+
+          const solution = solutionMirrors.map((m, idx) => ({
+            r: m.r,
+            c: m.c,
+            angle: m.angle,
+            anchored: anchoredSet.has(idx)
+          }));
+
+          // Build initial scrambled state & verify it is NEVER pre-solved
+          const initialMap = new Map();
+          solution.forEach((m) => {
+            if (m.anchored) {
+              initialMap.set(`${m.r},${m.c}`, {
+                angle: m.angle === "/" ? "\\" : "/",
+                anchored: true,
+                locked: false
+              });
+            }
+          });
+
+          const initCheck = traceLaser(gridSize, emitter, diamond, wallsSet, initialMap);
+          if (initCheck.hitDiamond) continue;
+
+          return {
+            gridSize,
+            emitter,
+            diamond,
+            wallsSet,
+            solution,
+            totalMirrors: solution.length,
+            dockTotal: solution.length - anchoredCount
+          };
+        }
+
+        // Ultra-safe deterministic fallback (should never be needed)
+        return generateLevel(1);
+      }
+
+      /* -------------------------------------------------------
+         GAME STATE & VISUAL EFFECTS
+      ------------------------------------------------------- */
+      const savedLevel = parseInt(localStorage.getItem(STORAGE_LEVEL_KEY) || "1", 10);
+      const savedCoins = parseInt(localStorage.getItem(STORAGE_COINS_KEY) || "100", 10);
+
+      const state = {
+        level: Number.isFinite(savedLevel) && savedLevel >= 1 ? savedLevel : 1,
+        coins: Number.isFinite(savedCoins) && savedCoins >= 0 ? savedCoins : 100,
+        levelData: null,
+        mirrors: new Map(), // "r,c" -> { angle, anchored, locked, scale, animFrom }
+        dockCount: 0,
+        laser: { points: [], hits: [], hitMirrorKeys: new Set(), hitDiamond: false },
+        levelWon: false,
+        particles: [],
+        ripples: [],
+        boardShake: 0,
+        drag: {
+          active: false,
+          fromDock: false,
+          fromKey: null,
+          angle: "/",
+          startX: 0,
+          startY: 0,
+          curX: 0,
+          curY: 0,
+          moved: false
+        }
+      };
+
+      /* -------------------------------------------------------
+         DOM REFERENCES
+      ------------------------------------------------------- */
+      const canvas = document.getElementById("gameCanvas");
+      const ctx = canvas.getContext("2d");
+      const boardStage = document.getElementById("boardStage");
+
+      const levelDisplay = document.getElementById("levelDisplay");
+      const coinsDisplay = document.getElementById("coinsDisplay");
+      const gridBadge = document.getElementById("gridBadge");
+      const soundBtn = document.getElementById("soundBtn");
+      const soundIconOn = document.getElementById("soundIconOn");
+      const soundIconOff = document.getElementById("soundIconOff");
+      const helpBtn = document.getElementById("helpBtn");
+      const resetBtn = document.getElementById("resetBtn");
+
+      const dockSlot = document.getElementById("dockSlot");
+      const dockCountEl = document.getElementById("dockCount");
+      const dockLabel = document.getElementById("dockLabel");
+      const dockSub = document.getElementById("dockSub");
+      const hintBtn = document.getElementById("hintBtn");
+
+      const dragGhost = document.getElementById("dragGhost");
+      const dragGhostBar = document.getElementById("dragGhostBar");
+      const toastEl = document.getElementById("toast");
+
+      const winModal = document.getElementById("winModal");
+      const winTitle = document.getElementById("winTitle");
+      const winSubtitle = document.getElementById("winSubtitle");
+      const nextLevelBtn = document.getElementById("nextLevelBtn");
+
+      const helpModal = document.getElementById("helpModal");
+      const closeHelpBtn = document.getElementById("closeHelpBtn");
+
+      let boardPx = 320;
+      let cellPx = 48;
+      let toastTimer = null;
+
+      function saveProgress() {
+        localStorage.setItem(STORAGE_LEVEL_KEY, String(state.level));
+        localStorage.setItem(STORAGE_COINS_KEY, String(state.coins));
+      }
+
+      function showToast(msg) {
+        toastEl.textContent = msg;
+        toastEl.classList.add("show");
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => {
+          toastEl.classList.remove("show");
+        }, 2100);
+      }
+
+      function updateSoundIcon() {
+        soundBtn.classList.toggle("muted", sound.muted);
+        soundIconOn.style.display = sound.muted ? "none" : "block";
+        soundIconOff.style.display = sound.muted ? "block" : "none";
+      }
+
+      function updateUI() {
+        levelDisplay.textContent = `LVL ${state.level}`;
+        coinsDisplay.textContent = String(state.coins);
+
+        if (state.levelData) {
+          const n = state.levelData.gridSize;
+          gridBadge.textContent = `${n}x${n} Grid • ${state.levelData.totalMirrors} Mirrors`;
+        }
+
+        dockCountEl.textContent = String(state.dockCount);
+        dockSlot.classList.toggle("empty", state.dockCount <= 0);
+        if (state.dockCount > 0) {
+          dockLabel.textContent = `Mirror Dock (${state.dockCount} left)`;
+          dockSub.textContent = "Tap empty tile or drag to place";
+        } else {
+          dockLabel.textContent = "All Mirrors Placed";
+          dockSub.textContent = "Tap placed mirror to rotate or pick up";
+        }
+
+        hintBtn.classList.toggle("disabled", state.coins < HINT_COST || state.levelWon);
+      }
+
+      /* -------------------------------------------------------
+         PARTICLE & RIPPLE HELPERS
+      ------------------------------------------------------- */
+      function spawnBurst(gridX, gridY, color, count = 14, speed = 1.8) {
+        for (let i = 0; i < count; i++) {
+          const ang = Math.random() * Math.PI * 2;
+          const spd = (0.35 + Math.random() * 0.9) * speed;
+          state.particles.push({
+            x: gridX,
+            y: gridY,
+            vx: Math.cos(ang) * spd,
+            vy: Math.sin(ang) * spd,
+            life: 1,
+            decay: 0.024 + Math.random() * 0.025,
+            size: 1.5 + Math.random() * 2.6,
+            color
+          });
+        }
+      }
+
+      function spawnRipple(r, c, color = "rgba(34, 211, 238, 0.85)") {
+        state.ripples.push({
+          x: c + 0.5,
+          y: r + 0.5,
+          radius: 0.14,
+          alpha: 0.95,
+          color
+        });
+      }
+
+      /* -------------------------------------------------------
+         LEVEL LIFECYCLE
+      ------------------------------------------------------- */
+      function loadLevel(levelNum) {
+        state.levelWon = false;
+        state.particles = [];
+        state.ripples = [];
+        state.levelData = generateLevel(levelNum);
+        state.mirrors = new Map();
+        state.dockCount = state.levelData.dockTotal;
+
+        // Place anchored mirrors with scrambled (flipped) angles
+        state.levelData.solution.forEach((m) => {
+          if (m.anchored) {
+            state.mirrors.set(`${m.r},${m.c}`, {
+              angle: m.angle === "/" ? "\\" : "/",
+              anchored: true,
+              locked: false,
+              scale: 1
+            });
+          }
+        });
+
+        resizeCanvas();
+        recomputeLaser(false);
+        updateUI();
+      }
+
+      function resetCurrentLevel() {
+        if (!state.levelData || state.levelWon) return;
+
+        // Keep any Hint-locked mirrors so players never lose spent coins on Reset
+        let lockedDockCount = 0;
+        const nextMirrors = new Map();
+
+        state.mirrors.forEach((m, key) => {
+          if (m.locked) {
+            nextMirrors.set(key, { ...m, scale: 1.15 });
+            if (!m.anchored) lockedDockCount++;
+          }
+        });
+
+        // Restore unlocked anchored mirrors to scrambled angles
+        state.levelData.solution.forEach((sol) => {
+          const key = `${sol.r},${sol.c}`;
+          if (sol.anchored && !nextMirrors.has(key)) {
+            nextMirrors.set(key, {
+              angle: sol.angle === "/" ? "\\" : "/",
+              anchored: true,
+              locked: false,
+              scale: 1.1
+            });
+          }
+        });
+
+        state.mirrors = nextMirrors;
+        state.dockCount = Math.max(0, state.levelData.dockTotal - lockedDockCount);
+
+        sound.playPickup();
+        recomputeLaser(true);
+        updateUI();
+        showToast("Board reset");
+      }
+
+      function recomputeLaser(emitSparks = true) {
+        const d = state.levelData;
+        if (!d) return;
+
+        const prevEnd = state.laser.points[state.laser.points.length - 1];
+        const result = traceLaser(d.gridSize, d.emitter, d.diamond, d.wallsSet, state.mirrors);
+        state.laser = result;
+
+        if (emitSparks) {
+          result.hits.forEach((h) => {
+            const color =
+              h.type === "diamond" ? "#67e8f9" :
+              h.type === "mirror" ? "#ff7eb6" :
+              "#f43f5e";
+            spawnBurst(h.x, h.y, color, h.type === "diamond" ? 26 : 8, h.type === "diamond" ? 2.4 : 1.3);
+          });
+        }
+
+        if (result.hitDiamond && !state.levelWon) {
+          handleWin();
+        } else if (prevEnd && result.points.length > 0 && emitSparks) {
+          const newEnd = result.points[result.points.length - 1];
+          if (Math.hypot(newEnd.x - prevEnd.x, newEnd.y - prevEnd.y) > 0.05) {
+            state.boardShake = Math.min(2.5, state.boardShake + 1.2);
+          }
+        }
+      }
+
+      function handleWin() {
+        state.levelWon = true;
+        const completedLevel = state.level;
+
+        state.coins += WIN_REWARD;
+        state.level += 1;
+        saveProgress();
+        updateUI();
+
+        sound.playWin();
+        state.boardShake = 4.5;
+
+        const d = state.levelData.diamond;
+        spawnBurst(d.c + 0.5, d.r + 0.5, "#38bdf8", 32, 2.8);
+        spawnBurst(d.c + 0.5, d.r + 0.5, "#f472b6", 24, 2.3);
+        spawnBurst(d.c + 0.5, d.r + 0.5, "#fde047", 18, 1.9);
+
+        setTimeout(() => {
+          winTitle.textContent = `Level ${completedLevel} Complete!`;
+          winSubtitle.textContent = "Laser locked onto the Diamond crystal.";
+          winModal.classList.add("open");
+        }, 560);
+      }
+
+      /* -------------------------------------------------------
+         HINT SYSTEM (30 COINS)
+      ------------------------------------------------------- */
+      function useHint() {
+        if (state.levelWon || !state.levelData) return;
+
+        if (state.coins < HINT_COST) {
+          sound.playError();
+          showToast(`Need ${HINT_COST} Coins for a hint`);
+          return;
+        }
+
+        const solList = state.levelData.solution;
+        // Find a solution spot that does not yet have a locked or matching mirror
+        let target = solList.find((s) => {
+          const m = state.mirrors.get(`${s.r},${s.c}`);
+          return !m || m.angle !== s.angle;
+        });
+
+        // Fallback: find an unlocked mirror even if angle happens to match, so we lock it
+        if (!target) {
+          target = solList.find((s) => {
+            const m = state.mirrors.get(`${s.r},${s.c}`);
+            return !m || !m.locked;
+          });
+        }
+
+        if (!target) {
+          showToast("All mirrors are already locked!");
+          return;
+        }
+
+        const targetKey = `${target.r},${target.c}`;
+        const existing = state.mirrors.get(targetKey);
+
+        if (existing) {
+          existing.angle = target.angle;
+          existing.locked = true;
+          existing.scale = 1.32;
+        } else {
+          // Need a dock mirror to place here
+          if (state.dockCount > 0) {
+            state.dockCount--;
+          } else {
+            // Pull an unlocked dock mirror off the grid (prefer one NOT on another solution spot)
+            const solKeys = new Set(solList.map((s) => `${s.r},${s.c}`));
+            let pullKey = null;
+            for (const [k, m] of state.mirrors.entries()) {
+              if (!m.anchored && !m.locked && !solKeys.has(k)) {
+                pullKey = k;
+                break;
+              }
+            }
+            if (!pullKey) {
+              for (const [k, m] of state.mirrors.entries()) {
+                if (!m.anchored && !m.locked) {
+                  pullKey = k;
+                  break;
+                }
+              }
+            }
+            if (pullKey) {
+              state.mirrors.delete(pullKey);
+            }
+          }
+
+          state.mirrors.set(targetKey, {
+            angle: target.angle,
+            anchored: false,
+            locked: true,
+            scale: 1.32
+          });
+        }
+
+        state.coins -= HINT_COST;
+        saveProgress();
+        sound.playHint();
+        spawnRipple(target.r, target.c, "rgba(251, 191, 36, 0.95)");
+        spawnBurst(target.c + 0.5, target.r + 0.5, "#fbbf24", 22, 2.0);
+        state.boardShake = 2.5;
+
+        recomputeLaser(true);
+        updateUI();
+        showToast("Mirror locked into position!");
+      }
+
+      /* -------------------------------------------------------
+         GRID INTERACTION (TAP + DRAG)
+      ------------------------------------------------------- */
+      function isTileBlockedForPlacement(r, c) {
+        const d = state.levelData;
+        if (!d) return true;
+        if (r < 0 || r >= d.gridSize || c < 0 || c >= d.gridSize) return true;
+        const key = `${r},${c}`;
+        if (d.wallsSet.has(key)) return true;
+        if (r === d.emitter.r && c === d.emitter.c) return true;
+        if (r === d.diamond.r && c === d.diamond.c) return true;
+        if (state.mirrors.has(key)) return true;
+        return false;
+      }
+
+      function clientToCell(clientX, clientY) {
+        const rect = canvas.getBoundingClientRect();
+        const x = clientX - rect.left;
+        const y = clientY - rect.top;
+        if (x < 0 || y < 0 || x >= rect.width || y >= rect.height) return null;
+        const c = Math.floor((x / rect.width) * state.levelData.gridSize);
+        const r = Math.floor((y / rect.height) * state.levelData.gridSize);
+        if (r < 0 || r >= state.levelData.gridSize || c < 0 || c >= state.levelData.gridSize) return null;
+        return { r, c };
+      }
+
+      function handleTileTap(r, c) {
+        if (state.levelWon || !state.levelData) return;
+        const key = `${r},${c}`;
+        const existing = state.mirrors.get(key);
+
+        if (existing) {
+          if (existing.locked) {
+            sound.playError();
+            spawnRipple(r, c, "rgba(251, 191, 36, 0.7)");
+            showToast("Hint-locked mirror cannot be moved");
+            return;
+          }
+
+          if (existing.anchored) {
+            // Anchored mirror toggles / <-> \
+            existing.angle = existing.angle === "/" ? "\\" : "/";
+            existing.scale = 1.24;
+            sound.playRotate();
+            spawnRipple(r, c, "rgba(56, 189, 248, 0.9)");
+            recomputeLaser(true);
+            updateUI();
+            return;
+          }
+
+          // Dock-placed mirror cycles: / -> \ -> pick up back to dock
+          if (existing.angle === "/") {
+            existing.angle = "\\";
+            existing.scale = 1.24;
+            sound.playRotate();
+            spawnRipple(r, c, "rgba(56, 189, 248, 0.9)");
+          } else {
+            state.mirrors.delete(key);
+            state.dockCount++;
+            sound.playPickup();
+            spawnRipple(r, c, "rgba(148, 163, 184, 0.7)");
+            spawnBurst(c + 0.5, r + 0.5, "#94a3b8", 8, 1.1);
+          }
+
+          recomputeLaser(true);
+          updateUI();
+          return;
+        }
+
+        // Empty tile -> place from dock
+        if (isTileBlockedForPlacement(r, c)) {
+          spawnRipple(r, c, "rgba(244, 63, 94, 0.45)");
+          return;
+        }
+
+        if (state.dockCount <= 0) {
+          sound.playError();
+          spawnRipple(r, c, "rgba(148, 163, 184, 0.5)");
+          showToast("No mirrors left in dock — tap a placed mirror to pick it up");
+          return;
+        }
+
+        state.dockCount--;
+        state.mirrors.set(key, {
+          angle: "/",
+          anchored: false,
+          locked: false,
+          scale: 1.28
+        });
+        sound.playPlace();
+        spawnRipple(r, c, "rgba(34, 211, 238, 0.95)");
+        spawnBurst(c + 0.5, r + 0.5, "#22d3ee", 10, 1.3);
+
+        recomputeLaser(true);
+        updateUI();
+      }
+
+      /* Pointer Events for Canvas & Dock Dragging */
+      canvas.addEventListener("pointerdown", (e) => {
+        if (state.levelWon || !state.levelData) return;
+        sound.ensureContext();
+        const cell = clientToCell(e.clientX, e.clientY);
+        if (!cell) return;
+
+        const key = `${cell.r},${cell.c}`;
+        const existing = state.mirrors.get(key);
+
+        state.drag = {
+          active: true,
+          fromDock: false,
+          fromKey: existing && !existing.anchored && !existing.locked ? key : null,
+          tapCell: cell,
+          angle: existing ? existing.angle : "/",
+          startX: e.clientX,
+          startY: e.clientY,
+          curX: e.clientX,
+          curY: e.clientY,
+          moved: false
+        };
+      });
+
+      dockSlot.addEventListener("pointerdown", (e) => {
+        if (state.levelWon || state.dockCount <= 0) return;
+        sound.ensureContext();
+        e.preventDefault();
+
+        state.drag = {
+          active: true,
+          fromDock: true,
+          fromKey: null,
+          tapCell: null,
+          angle: "/",
+          startX: e.clientX,
+          startY: e.clientY,
+          curX: e.clientX,
+          curY: e.clientY,
+          moved: false
+        };
+      });
+
+      window.addEventListener("pointermove", (e) => {
+        if (!state.drag.active) return;
+        const dist = Math.hypot(e.clientX - state.drag.startX, e.clientY - state.drag.startY);
+        state.drag.curX = e.clientX;
+        state.drag.curY = e.clientY;
+
+        if (!state.drag.moved && dist > 10 && (state.drag.fromDock || state.drag.fromKey)) {
+          state.drag.moved = true;
+          dragGhostBar.style.transform = state.drag.angle === "/" ? "rotate(-45deg)" : "rotate(45deg)";
+          dragGhost.classList.add("active");
+        }
+
+        if (state.drag.moved) {
+          dragGhost.style.left = `${e.clientX}px`;
+          dragGhost.style.top = `${e.clientY}px`;
+        }
+      });
+
+      window.addEventListener("pointerup", (e) => {
+        if (!state.drag.active) return;
+        const drag = state.drag;
+        state.drag.active = false;
+        dragGhost.classList.remove("active");
+
+        if (!drag.moved) {
+          if (drag.tapCell) {
+            handleTileTap(drag.tapCell.r, drag.tapCell.c);
+          } else if (drag.fromDock) {
+            showToast("Tap any empty tile on the grid to place");
+          }
+          return;
+        }
+
+        // Completed a drag gesture
+        const dropCell = clientToCell(e.clientX, e.clientY);
+
+        if (drag.fromDock) {
+          if (dropCell && !isTileBlockedForPlacement(dropCell.r, dropCell.c) && state.dockCount > 0) {
+            state.dockCount--;
+            state.mirrors.set(`${dropCell.r},${dropCell.c}`, {
+              angle: "/",
+              anchored: false,
+              locked: false,
+              scale: 1.28
+            });
+            sound.playPlace();
+            spawnRipple(dropCell.r, dropCell.c, "rgba(34, 211, 238, 0.95)");
+            spawnBurst(dropCell.c + 0.5, dropCell.r + 0.5, "#22d3ee", 10, 1.3);
+            recomputeLaser(true);
+            updateUI();
+          }
+        } else if (drag.fromKey) {
+          const sourceMirror = state.mirrors.get(drag.fromKey);
+          if (!sourceMirror) return;
+
+          if (dropCell) {
+            const dropKey = `${dropCell.r},${dropCell.c}`;
+            if (dropKey === drag.fromKey) return;
+
+            if (!isTileBlockedForPlacement(dropCell.r, dropCell.c)) {
+              state.mirrors.delete(drag.fromKey);
+              state.mirrors.set(dropKey, {
+                angle: sourceMirror.angle,
+                anchored: false,
+                locked: false,
+                scale: 1.26
+              });
+              sound.playPlace();
+              spawnRipple(dropCell.r, dropCell.c, "rgba(34, 211, 238, 0.95)");
+              recomputeLaser(true);
+              updateUI();
+            } else {
+              sound.playError();
+            }
+          } else {
+            // Dragged off the board -> return to dock
+            state.mirrors.delete(drag.fromKey);
+            state.dockCount++;
+            sound.playPickup();
+            recomputeLaser(true);
+            updateUI();
+          }
+        }
+      });
+
+      window.addEventListener("pointercancel", () => {
+        state.drag.active = false;
+        dragGhost.classList.remove("active");
+      });
+
+      /* -------------------------------------------------------
+         HUD & MODAL BUTTON EVENTS
+      ------------------------------------------------------- */
+      soundBtn.addEventListener("click", () => {
+        sound.toggleMute();
+        updateSoundIcon();
+      });
+
+      helpBtn.addEventListener("click", () => {
+        sound.playRotate();
+        helpModal.classList.add("open");
+      });
+
+      closeHelpBtn.addEventListener("click", () => {
+        sound.playPlace();
+        helpModal.classList.remove("open");
+      });
+
+      helpModal.addEventListener("click", (e) => {
+        if (e.target === helpModal) helpModal.classList.remove("open");
+      });
+
+      resetBtn.addEventListener("click", () => {
+        resetCurrentLevel();
+      });
+
+      hintBtn.addEventListener("click", () => {
+        useHint();
+      });
+
+      nextLevelBtn.addEventListener("click", () => {
+        winModal.classList.remove("open");
+        sound.playPlace();
+        loadLevel(state.level);
+      });
+
+      /* -------------------------------------------------------
+         CANVAS SIZING & HIGH-DPI RENDERING
+      ------------------------------------------------------- */
+      function resizeCanvas() {
+        if (!state.levelData) return;
+        const rect = boardStage.getBoundingClientRect();
+        const avail = Math.floor(Math.min(rect.width - 14, rect.height - 14));
+        boardPx = Math.max(220, Math.min(avail, 520));
+        cellPx = boardPx / state.levelData.gridSize;
+
+        const dpr = Math.min(window.devicePixelRatio || 1, 3);
+        canvas.style.width = `${boardPx}px`;
+        canvas.style.height = `${boardPx}px`;
+        canvas.width = Math.round(boardPx * dpr);
+        canvas.height = Math.round(boardPx * dpr);
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      }
+
+      window.addEventListener("resize", resizeCanvas);
+      if (window.ResizeObserver) {
+        new ResizeObserver(resizeCanvas).observe(boardStage);
+      }
+
+      /* -------------------------------------------------------
+         RENDER LOOP
+      ------------------------------------------------------- */
+      function drawRoundedRect(x, y, w, h, r) {
+        const rad = Math.min(r, w / 2, h / 2);
+        ctx.beginPath();
+        ctx.moveTo(x + rad, y);
+        ctx.arcTo(x + w, y, x + w, y + h, rad);
+        ctx.arcTo(x + w, y + h, x, y + h, rad);
+        ctx.arcTo(x, y + h, x, y, rad);
+        ctx.arcTo(x, y, x + w, y, rad);
+        ctx.closePath();
+      }
+
+      function render(timeMs) {
+        requestAnimationFrame(render);
+        const d = state.levelData;
+        if (!d) return;
+
+        const t = timeMs * 0.001;
+        const n = d.gridSize;
+        const cs = cellPx;
+
+        ctx.save();
+
+        // Micro-shake on impact/win
+        if (state.boardShake > 0.05) {
+          const sx = (Math.random() - 0.5) * state.boardShake;
+          const sy = (Math.random() - 0.5) * state.boardShake;
+          ctx.translate(sx, sy);
+          state.boardShake *= 0.86;
+        } else {
+          state.boardShake = 0;
+        }
+
+        // 1. Deep space board backdrop
+        ctx.fillStyle = "#080e1c";
+        ctx.fillRect(0, 0, boardPx, boardPx);
+
+        // Subtle radial glow under board
+        const bgGrad = ctx.createRadialGradient(
+          boardPx * 0.5, boardPx * 0.5, cs * 0.5,
+          boardPx * 0.5, boardPx * 0.5, boardPx * 0.72
+        );
+        bgGrad.addColorStop(0, "rgba(30, 58, 138, 0.16)");
+        bgGrad.addColorStop(1, "rgba(7, 11, 20, 0)");
+        ctx.fillStyle = bgGrad;
+        ctx.fillRect(0, 0, boardPx, boardPx);
+
+        // 2. Grid Cells
+        for (let r = 0; r < n; r++) {
+          for (let c = 0; c < n; c++) {
+            const x = c * cs;
+            const y = r * cs;
+            const pad = Math.max(1.5, cs * 0.045);
+
+            drawRoundedRect(x + pad, y + pad, cs - pad * 2, cs - pad * 2, cs * 0.14);
+            ctx.fillStyle = (r + c) % 2 === 0 ? "rgba(15, 23, 42, 0.55)" : "rgba(17, 26, 46, 0.42)";
+            ctx.fill();
+            ctx.strokeStyle = "rgba(56, 189, 248, 0.09)";
+            ctx.lineWidth = 1;
+            ctx.stroke();
+          }
+        }
+
+        // 3. Drag hover highlight
+        if (state.drag.active && state.drag.moved) {
+          const hover = clientToCell(state.drag.curX, state.drag.curY);
+          if (hover) {
+            const canDrop = !isTileBlockedForPlacement(hover.r, hover.c);
+            drawRoundedRect(
+              hover.c * cs + 3,
+              hover.r * cs + 3,
+              cs - 6,
+              cs - 6,
+              cs * 0.16
+            );
+            ctx.fillStyle = canDrop ? "rgba(34, 211, 238, 0.18)" : "rgba(244, 63, 94, 0.18)";
+            ctx.fill();
+            ctx.strokeStyle = canDrop ? "rgba(34, 211, 238, 0.75)" : "rgba(244, 63, 94, 0.6)";
+            ctx.lineWidth = 2;
+            ctx.stroke();
+          }
+        }
+
+        // 4. Neon Stone Walls
+        d.wallsSet.forEach((key) => {
+          const [r, c] = key.split(",").map(Number);
+          const pad = cs * 0.09;
+          const wx = c * cs + pad;
+          const wy = r * cs + pad;
+          const ww = cs - pad * 2;
+          const rad = cs * 0.16;
+
+          drawRoundedRect(wx, wy, ww, ww, rad);
+          const wallGrad = ctx.createLinearGradient(wx, wy, wx + ww, wy + ww);
+          wallGrad.addColorStop(0, "#1e293b");
+          wallGrad.addColorStop(0.55, "#0f172a");
+          wallGrad.addColorStop(1, "#090d16");
+          ctx.fillStyle = wallGrad;
+          ctx.fill();
+
+          ctx.strokeStyle = "rgba(96, 165, 250, 0.42)";
+          ctx.lineWidth = 1.5;
+          ctx.stroke();
+
+          // Inner neon stone chamfer detail
+          const inPad = ww * 0.24;
+          drawRoundedRect(wx + inPad, wy + inPad, ww - inPad * 2, ww - inPad * 2, rad * 0.5);
+          ctx.strokeStyle = "rgba(56, 189, 248, 0.18)";
+          ctx.lineWidth = 1;
+          ctx.stroke();
+        });
+
+        // 5. Laser Beam (rendered beneath emitter/diamond center icons for clean depth)
+        const pts = state.laser.points;
+        if (pts.length >= 2) {
+          const beamColor = state.laser.hitDiamond ? "#34d399" : "#ff2a85";
+          const beamMid = state.laser.hitDiamond ? "#a7f3d0" : "#ff7eb6";
+
+          ctx.save();
+          ctx.lineCap = "round";
+          ctx.lineJoin = "round";
+
+          const buildPath = () => {
+            ctx.beginPath();
+            ctx.moveTo(pts[0].x * cs, pts[0].y * cs);
+            for (let i = 1; i < pts.length; i++) {
+              ctx.lineTo(pts[i].x * cs, pts[i].y * cs);
+            }
+          };
+
+          // Outer glow halo
+          buildPath();
+          ctx.shadowColor = beamColor;
+          ctx.shadowBlur = cs * 0.45;
+          ctx.strokeStyle = beamColor;
+          ctx.globalAlpha = 0.38;
+          ctx.lineWidth = Math.max(7, cs * 0.2);
+          ctx.stroke();
+
+          // Mid neon stroke
+          buildPath();
+          ctx.shadowBlur = cs * 0.22;
+          ctx.globalAlpha = 0.85;
+          ctx.strokeStyle = beamMid;
+          ctx.lineWidth = Math.max(3.5, cs * 0.095);
+          ctx.stroke();
+
+          // White-hot core
+          buildPath();
+          ctx.shadowBlur = 0;
+          ctx.globalAlpha = 1;
+          ctx.strokeStyle = "#ffffff";
+          ctx.lineWidth = Math.max(1.6, cs * 0.042);
+          ctx.stroke();
+
+          // Flowing energy pulses along the laser
+          buildPath();
+          ctx.strokeStyle = state.laser.hitDiamond ? "#ecfeff" : "#ffe4f1";
+          ctx.globalAlpha = 0.72;
+          ctx.lineWidth = Math.max(2, cs * 0.055);
+          ctx.setLineDash([cs * 0.22, cs * 0.36]);
+          ctx.lineDashOffset = -t * cs * 2.4;
+          ctx.stroke();
+
+          ctx.restore();
+        }
+
+        // 6. Glowing Laser Emitter
+        {
+          const ex = (d.emitter.c + 0.5) * cs;
+          const ey = (d.emitter.r + 0.5) * cs;
+          const angleMap = [-Math.PI / 2, 0, Math.PI / 2, Math.PI];
+          const rot = angleMap[d.emitter.dir];
+
+          ctx.save();
+          ctx.translate(ex, ey);
+          ctx.rotate(rot);
+
+          // Emitter aura
+          const pulse = 0.85 + 0.15 * Math.sin(t * 4.5);
+          const aura = ctx.createRadialGradient(0, 0, cs * 0.05, 0, 0, cs * 0.46);
+          aura.addColorStop(0, "rgba(255, 42, 133, 0.5)");
+          aura.addColorStop(1, "rgba(255, 42, 133, 0)");
+          ctx.fillStyle = aura;
+          ctx.beginPath();
+          ctx.arc(0, 0, cs * 0.46 * pulse, 0, Math.PI * 2);
+          ctx.fill();
+
+          // Turret housing
+          const rBody = cs * 0.31;
+          drawRoundedRect(-rBody, -rBody * 0.88, rBody * 1.85, rBody * 1.76, cs * 0.14);
+          ctx.fillStyle = "#1e293b";
+          ctx.fill();
+          ctx.strokeStyle = "#f472b6";
+          ctx.lineWidth = 2;
+          ctx.stroke();
+
+          // Nozzle barrel
+          drawRoundedRect(rBody * 0.45, -cs * 0.11, cs * 0.2, cs * 0.22, cs * 0.05);
+          ctx.fillStyle = "#f43f5e";
+          ctx.fill();
+
+          // Glowing core crystal inside emitter
+          ctx.beginPath();
+          ctx.arc(-cs * 0.03, 0, cs * 0.13 * pulse, 0, Math.PI * 2);
+          ctx.fillStyle = "#ffffff";
+          ctx.shadowColor = "#ff2a85";
+          ctx.shadowBlur = 12;
+          ctx.fill();
+
+          ctx.restore();
+        }
+
+        // 7. Animated Rotating / Sparkling Target Diamond
+        {
+          const dx = (d.diamond.c + 0.5) * cs;
+          const dy = (d.diamond.r + 0.5) * cs;
+          const energized = state.laser.hitDiamond;
+          const pulse = 1 + 0.08 * Math.sin(t * (energized ? 9 : 3.5));
+
+          ctx.save();
+          ctx.translate(dx, dy);
+
+          // Diamond glow aura
+          const auraR = cs * (energized ? 0.58 : 0.46);
+          const aura = ctx.createRadialGradient(0, 0, cs * 0.04, 0, 0, auraR);
+          aura.addColorStop(0, energized ? "rgba(52, 211, 153, 0.72)" : "rgba(56, 189, 248, 0.45)");
+          aura.addColorStop(0.55, energized ? "rgba(34, 211, 238, 0.22)" : "rgba(168, 85, 247, 0.16)");
+          aura.addColorStop(1, "rgba(0, 0, 0, 0)");
+          ctx.fillStyle = aura;
+          ctx.beginPath();
+          ctx.arc(0, 0, auraR, 0, Math.PI * 2);
+          ctx.fill();
+
+          // Orbiting sparkle dots
+          for (let i = 0; i < 3; i++) {
+            const oa = t * 1.9 + (i * Math.PI * 2) / 3;
+            const or = cs * 0.36;
+            const sx = Math.cos(oa) * or;
+            const sy = Math.sin(oa) * or;
+            ctx.beginPath();
+            ctx.arc(sx, sy, Math.max(1.4, cs * 0.036), 0, Math.PI * 2);
+            ctx.fillStyle = energized ? "#fef08a" : "#bae6fd";
+            ctx.globalAlpha = 0.6 + 0.4 * Math.sin(t * 6 + i);
+            ctx.fill();
+          }
+          ctx.globalAlpha = 1;
+
+          // Rotating faceted diamond
+          ctx.rotate(t * (energized ? 1.8 : 0.55));
+          ctx.scale(pulse, pulse);
+
+          const dr = cs * 0.28;
+          ctx.beginPath();
+          ctx.moveTo(0, -dr);
+          ctx.lineTo(dr * 0.85, 0);
+          ctx.lineTo(0, dr);
+          ctx.lineTo(-dr * 0.85, 0);
+          ctx.closePath();
+
+          const dGrad = ctx.createLinearGradient(-dr, -dr, dr, dr);
+          if (energized) {
+            dGrad.addColorStop(0, "#ecfeff");
+            dGrad.addColorStop(0.5, "#34d399");
+            dGrad.addColorStop(1, "#06b6d4");
+          } else {
+            dGrad.addColorStop(0, "#e0f2fe");
+            dGrad.addColorStop(0.5, "#38bdf8");
+            dGrad.addColorStop(1, "#8b5cf6");
+          }
+          ctx.fillStyle = dGrad;
+          ctx.shadowColor = energized ? "#34d399" : "#38bdf8";
+          ctx.shadowBlur = energized ? 20 : 12;
+          ctx.fill();
+
+          ctx.strokeStyle = "#ffffff";
+          ctx.lineWidth = 1.6;
+          ctx.stroke();
+
+          // Inner crystal facet lines
+          ctx.shadowBlur = 0;
+          ctx.beginPath();
+          ctx.moveTo(0, -dr * 0.52);
+          ctx.lineTo(dr * 0.44, 0);
+          ctx.lineTo(0, dr * 0.52);
+          ctx.lineTo(-dr * 0.44, 0);
+          ctx.closePath();
+          ctx.strokeStyle = "rgba(255, 255, 255, 0.58)";
+          ctx.lineWidth = 1;
+          ctx.stroke();
+
+          ctx.restore();
+        }
+
+        // 8. Mirrors (Metallic/Glass Sheen, Anchored Brackets, Golden Hint Lock)
+        state.mirrors.forEach((m, key) => {
+          const [r, c] = key.split(",").map(Number);
+          // Smooth bounce recovery
+          if (m.scale > 1.001) {
+            m.scale += (1 - m.scale) * 0.22;
+          } else {
+            m.scale = 1;
+          }
+
+          const mx = (c + 0.5) * cs;
+          const my = (r + 0.5) * cs;
+          const isHit = state.laser.hitMirrorKeys.has(key);
+
+          ctx.save();
+          ctx.translate(mx, my);
+          ctx.scale(m.scale, m.scale);
+
+          // Base glass tile highlight
+          const pad = cs * 0.12;
+          const box = cs - pad * 2;
+          drawRoundedRect(-box / 2, -box / 2, box, box, cs * 0.14);
+
+          if (m.locked) {
+            ctx.fillStyle = "rgba(251, 191, 36, 0.15)";
+            ctx.fill();
+            ctx.strokeStyle = "rgba(251, 191, 36, 0.85)";
+            ctx.lineWidth = 1.8;
+            ctx.shadowColor = "#fbbf24";
+            ctx.shadowBlur = 12;
+            ctx.stroke();
+          } else if (m.anchored) {
+            ctx.fillStyle = "rgba(30, 41, 59, 0.72)";
+            ctx.fill();
+            ctx.strokeStyle = "rgba(148, 163, 184, 0.5)";
+            ctx.lineWidth = 1.5;
+            ctx.stroke();
+          } else {
+            ctx.fillStyle = isHit ? "rgba(34, 211, 238, 0.12)" : "rgba(15, 23, 42, 0.52)";
+            ctx.fill();
+            ctx.strokeStyle = isHit ? "rgba(103, 232, 249, 0.58)" : "rgba(56, 189, 248, 0.26)";
+            ctx.lineWidth = 1.2;
+            ctx.stroke();
+          }
+          ctx.shadowBlur = 0;
+
+          // Anchored corner rivets
+          if (m.anchored) {
+            const rv = box * 0.36;
+            const rivetColor = m.locked ? "#fde047" : "#94a3b8";
+            ctx.fillStyle = rivetColor;
+            [[-rv, -rv], [rv, -rv], [-rv, rv], [rv, rv]].forEach(([rx, ry]) => {
+              ctx.beginPath();
+              ctx.arc(rx, ry, Math.max(1.8, cs * 0.036), 0, Math.PI * 2);
+              ctx.fill();
+            });
+          }
+
+          // Mirror Reflective Blade ('/' or '\')
+          ctx.save();
+          ctx.rotate(m.angle === "/" ? -Math.PI / 4 : Math.PI / 4);
+
+          const bladeLen = cs * 0.64;
+          const bladeThick = Math.max(5.5, cs * 0.12);
+
+          // Metallic backing
+          drawRoundedRect(-bladeLen / 2, -bladeThick / 2, bladeLen, bladeThick, bladeThick / 2);
+          const mGrad = ctx.createLinearGradient(-bladeLen / 2, 0, bladeLen / 2, 0);
+          if (m.locked) {
+            mGrad.addColorStop(0, "#f59e0b");
+            mGrad.addColorStop(0.5, "#fef08a");
+            mGrad.addColorStop(1, "#f59e0b");
+            ctx.shadowColor = "#fbbf24";
+            ctx.shadowBlur = 14;
+          } else {
+            mGrad.addColorStop(0, "#38bdf8");
+            mGrad.addColorStop(0.35, "#e0f2fe");
+            mGrad.addColorStop(0.5, "#ffffff");
+            mGrad.addColorStop(0.65, "#67e8f9");
+            mGrad.addColorStop(1, "#0284c7");
+            ctx.shadowColor = isHit ? "#ff7eb6" : "#22d3ee";
+            ctx.shadowBlur = isHit ? 14 : 8;
+          }
+          ctx.fillStyle = mGrad;
+          ctx.fill();
+
+          // Specular glass sheen streak
+          ctx.shadowBlur = 0;
+          ctx.beginPath();
+          ctx.moveTo(-bladeLen * 0.36, -bladeThick * 0.16);
+          ctx.lineTo(bladeLen * 0.36, -bladeThick * 0.16);
+          ctx.strokeStyle = "rgba(255, 255, 255, 0.88)";
+          ctx.lineWidth = Math.max(1.2, bladeThick * 0.22);
+          ctx.lineCap = "round";
+          ctx.stroke();
+
+          ctx.restore();
+
+          // Golden lock dot badge for Hint-locked mirrors
+          if (m.locked) {
+            ctx.beginPath();
+            ctx.arc(box * 0.34, -box * 0.34, Math.max(3, cs * 0.065), 0, Math.PI * 2);
+            ctx.fillStyle = "#fbbf24";
+            ctx.fill();
+            ctx.strokeStyle = "#080e1c";
+            ctx.lineWidth = 1.2;
+            ctx.stroke();
+          }
+
+          ctx.restore();
+        });
+
+        // 9. Ambient Laser Impact Sparks
+        if (Math.random() < 0.42 && state.laser.hits.length > 0) {
+          const hit = state.laser.hits[Math.floor(Math.random() * state.laser.hits.length)];
+          if (hit.type !== "edge") {
+            const col =
+              hit.type === "diamond" ? "#67e8f9" :
+              hit.type === "mirror" ? "#ff99c8" : "#fb7185";
+            spawnBurst(hit.x, hit.y, col, 1, 0.75);
+          }
+        }
+
+        // 10. Haptic Touch Ripples
+        for (let i = state.ripples.length - 1; i >= 0; i--) {
+          const rp = state.ripples[i];
+          rp.radius += 0.032;
+          rp.alpha *= 0.88;
+
+          ctx.save();
+          ctx.beginPath();
+          ctx.arc(rp.x * cs, rp.y * cs, rp.radius * cs, 0, Math.PI * 2);
+          ctx.strokeStyle = rp.color;
+          ctx.globalAlpha = rp.alpha;
+          ctx.lineWidth = 2.2;
+          ctx.stroke();
+          ctx.restore();
+
+          if (rp.alpha < 0.03) {
+            state.ripples.splice(i, 1);
+          }
+        }
+
+        // 11. Particle Sparks
+        for (let i = state.particles.length - 1; i >= 0; i--) {
+          const p = state.particles[i];
+          p.x += p.vx * 0.022;
+          p.y += p.vy * 0.022;
+          p.vx *= 0.94;
+          p.vy *= 0.94;
+          p.life -= p.decay;
+
+          if (p.life <= 0) {
+            state.particles.splice(i, 1);
+            continue;
+          }
+
+          ctx.save();
+          ctx.globalAlpha = Math.max(0, p.life);
+          ctx.fillStyle = p.color;
+          ctx.shadowColor = p.color;
+          ctx.shadowBlur = 6;
+          ctx.beginPath();
+          ctx.arc(p.x * cs, p.y * cs, p.size, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.restore();
+        }
+
+        ctx.restore();
+      }
+
+      /* -------------------------------------------------------
+         BOOT GAME
+      ------------------------------------------------------- */
+      updateSoundIcon();
+      loadLevel(state.level);
+      requestAnimationFrame(render);
+    })();
+  </script>
+</body>
+</html>
