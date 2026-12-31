@@ -18,7 +18,8 @@ jobs:
           mkdir -p app/src/main/res/mipmap-xxxhdpi
 
           if [ -f "icon.png" ]; then
-            cp icon.png app/src/main/res/mipmap-xxxhdpi/ic_launcher.png
+            sudo apt-get update -y && sudo apt-get install -y imagemagick
+            convert icon.png -resize 512x512! PNG32:app/src/main/res/mipmap-xxxhdpi/ic_launcher.png
           fi
 
           cat << 'EOF' > settings.gradle.kts
