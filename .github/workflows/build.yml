@@ -15,6 +15,11 @@ jobs:
         run: |
           mkdir -p app/src/main/java/com/game/lasermirror
           mkdir -p app/src/main/assets
+          mkdir -p app/src/main/res/mipmap-xxxhdpi
+
+          if [ -f "icon.png" ]; then
+            cp icon.png app/src/main/res/mipmap-xxxhdpi/ic_launcher.png
+          fi
 
           cat << 'EOF' > settings.gradle.kts
           pluginManagement {
@@ -76,6 +81,11 @@ jobs:
           }
           EOF
 
+          ICON_ATTR=""
+          if [ -f "icon.png" ]; then
+            ICON_ATTR='android:icon="@mipmap/ic_launcher"'
+          fi
+
           NS=$(echo "aHR0cDovL3NjaGVtYXMuYW5kcm9pZC5jb20vYXBrL3Jlcy9hbmRyb2lk" | base64 -d)
           cat << EOF > app/src/main/AndroidManifest.xml
           <?xml version="1.0" encoding="utf-8"?>
@@ -84,6 +94,7 @@ jobs:
               <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
               <application
                   android:allowBackup="true"
+                  $ICON_ATTR
                   android:label="Laser &amp; Mirror"
                   android:supportsRtl="true"
                   android:theme="@style/Theme.AppCompat.NoActionBar">
