@@ -1,4 +1,4 @@
-name: Auto Setup and Build APK & AAB
+name: Build Signed Play Store AAB & APK
 
 on:
   push:
@@ -11,11 +11,16 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      - name: Generate Release Keystore
+        run: |
+          keytool -genkey -v -keystore release.keystore -alias lasermirror -keyalg RSA -keysize 2048 -validity 10000 -storepass Laser1234 -keypass Laser1234 -dname "CN=LaserMirror, OU=Game, O=Indie, L=Surat, S=Gujarat, C=IN"
+
       - name: Create Android Project Structure automatically
         run: |
           mkdir -p app/src/main/java/com/game/lasermirror
           mkdir -p app/src/main/assets
           mkdir -p app/src/main/res/mipmap-xxxhdpi
+          cp release.keystore app/release.keystore
 
           if [ -f "icon.png" ]; then
             sudo apt-get update -y && sudo apt-get install -y imagemagick
@@ -63,8 +68,17 @@ jobs:
                   versionCode = 1
                   versionName = "1.0"
               }
+              signingConfigs {
+                  create("release") {
+                      storeFile = file("release.keystore")
+                      storePassword = "Laser1234"
+                      keyAlias = "lasermirror"
+                      keyPassword = "Laser1234"
+                  }
+              }
               buildTypes {
                   release {
+                      signingConfig = signingConfigs.getByName("release")
                       isMinifyEnabled = false
                       proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
                   }
@@ -101,7 +115,7 @@ jobs:
                   android:theme="@style/Theme.AppCompat.NoActionBar">
                   <meta-data
                       android:name="com.google.android.gms.ads.APPLICATION_ID"
-                      android:value="ca-app-pub-3940256099942544~3347511713"/>
+                      android:value="ca-app-pub-4816020278468183~6039558332"/>
                   <activity
                       android:name=".MainActivity"
                       android:exported="true"
@@ -152,7 +166,7 @@ jobs:
                   }
                   val adView = AdView(this).apply {
                       setAdSize(AdSize.BANNER)
-                      adUnitId = "ca-app-pub-3940256099942544/6300978111"
+                      adUnitId = "ca-app-pub-4816020278468183/5267257512"
                       loadAd(AdRequest.Builder().build())
                   }
                   mainLayout.addView(webView)
@@ -183,20 +197,13 @@ jobs:
         with:
           gradle-version: '8.7'
 
-      - name: Build Debug APK
-        run: gradle assembleDebug
-
-      - name: Build Release AAB
+      - name: Build Signed Release AAB
         run: gradle bundleRelease
 
-      - name: Upload APK
+      - name: Upload Play Store AAB and Keystore Backup
         uses: actions/upload-artifact@v4
         with:
-          name: LaserMirror-Debug-APK
-          path: app/build/outputs/apk/debug/app-debug.apk
-
-      - name: Upload AAB for Play Store
-        uses: actions/upload-artifact@v4
-        with:
-          name: LaserMirror-PlayStore-AAB
-          path: app/build/outputs/bundle/release/app-release.aab
+          name: PlayStore-Ready-Package
+          path: |
+            app/build/outputs/bundle/release/app-release.aab
+            release.keystore
